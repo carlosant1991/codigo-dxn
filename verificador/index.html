@@ -1,1 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#003366" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Verificador de Documento DXN</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
 
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: #eef2f6;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra superior estilo App */
+    .app-header {
+      background: linear-gradient(135deg, #003366 0%, #004c99 100%);
+      color: #ffffff;
+      padding: 16px 18px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+    .app-header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .app-header p {
+      font-size: 0.8rem;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .app-container {
+      flex: 1;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 14px 28px 14px;
+    }
+
+    /* Banner de instalación como App */
+    #btnInstalarApp {
+      display: none;
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      background: #16a34a;
+      color: #ffffff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    #btnInstalarApp.visible { display: flex; }
+
+    /* Tarjeta del verificador */
+    #dxn-verificador-previo {
+      background: #ffffff;
+      border: 1.5px solid #dbeafe;
+      border-radius: 14px;
+      padding: 20px 18px;
+      box-shadow: 0 6px 20px rgba(0, 51, 102, 0.08);
+    }
+    .dxn-vp-titulo {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #003366;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .dxn-vp-subtitulo {
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #475569;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .dxn-vp-campo { margin-bottom: 14px; }
+    .dxn-vp-label {
+      display: block;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #003366;
+      margin-bottom: 5px;
+    }
+    .dxn-vp-label span { color: #dc2626; }
+    .dxn-vp-control {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      font-family: 'Roboto', sans-serif;
+      font-size: 0.96rem;
+      color: #0f172a;
+      background-color: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .dxn-vp-control:focus {
+      border-color: #003366;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.12);
+    }
+    .dxn-vp-control.is-invalid {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+    }
+    .dxn-vp-control.is-valid {
+      border-color: #16a34a;
+      background-color: #f0fdf4;
+    }
+
+    .dxn-vp-btn {
+      width: 100%;
+      height: 46px;
+      background-color: #003366;
+      color: #ffffff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .dxn-vp-btn:hover { background-color: #002244; }
+    .dxn-vp-btn:active { transform: scale(0.98); }
+    .dxn-vp-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+
+    .dxn-vp-limpiar {
+      display: none;
+      width: 100%;
+      margin-top: 8px;
+      height: 38px;
+      background: #e2e8f0;
+      color: #334155;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .dxn-vp-limpiar.visible { display: block; }
+
+    .dxn-vp-resultado {
+      display: none;
+      margin-top: 15px;
+      padding: 13px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .dxn-vp-resultado.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+    .dxn-vp-resultado.success {
+      display: block;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+    .dxn-vp-resultado.warning {
+      display: block;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+    .dxn-vp-res-header {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+    .dxn-vp-accion {
+      display: block;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      color: #ffffff;
+    }
+    .dxn-vp-accion.azul { background-color: #003366; }
+
+    .dxn-vp-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: dxn-vp-spin 0.75s linear infinite;
+    }
+    @keyframes dxn-vp-spin { to { transform: rotate(360deg); } }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #64748b;
+      padding: 12px 16px 20px 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>🔍 Verificador Oficial DXN</h1>
+    <p>Consulta de disponibilidad en tiempo real</p>
+  </header>
+
+  <main class="app-container">
+    <button id="btnInstalarApp" type="button">
+      📲 Instalar App en tu Celular
+    </button>
+
+    <div id="dxn-verificador-previo">
+      <h2 class="dxn-vp-titulo">Verifica tu Documento</h2>
+      <p class="dxn-vp-subtitulo">
+        Comprueba en el sistema de DXN eWorld si el documento de identidad o pasaporte está libre para registro.
+      </p>
+
+      <div class="dxn-vp-campo">
+        <label class="dxn-vp-label" for="dxnVpPais">País <span>*</span></label>
+        <select autocomplete="off" class="dxn-vp-control" id="dxnVpPais">
+          <option selected value="">-- Selecciona el país --</option>
+          <option value="PE">🇵🇪 PERÚ</option>
+          <option value="BO">🇧🇴 BOLIVIA</option>
+          <option value="EC">🇪🇨 ECUADOR</option>
+          <option value="CL">🇨🇱 CHILE</option>
+          <option value="AR">🇦🇷 ARGENTINA</option>
+          <option value="PA">🇵🇦 PANAMÁ</option>
+          <option value="CR">🇨🇷 COSTA RICA</option>
+          <option value="GT">🇬🇹 GUATEMALA</option>
+          <option value="SV">🇸🇻 EL SALVADOR</option>
+          <option value="HN">🇭🇳 HONDURAS</option>
+          <option value="NI">🇳🇮 NICARAGUA</option>
+          <option value="DO">🇩🇴 REPÚBLICA DOMINICANA</option>
+          <option value="PR">🇵🇷 PUERTO RICO</option>
+          <option value="US">🇺🇸 ESTADOS UNIDOS</option>
+          <option value="ES">🇪🇸 ESPAÑA</option>
+          <option value="IT">🇮🇹 ITALIA</option>
+        </select>
+      </div>
+
+      <div class="dxn-vp-campo">
+        <label class="dxn-vp-label" for="dxnVpDoc">N° de CI / DNI / Pasaporte <span>*</span></label>
+        <input autocomplete="off" class="dxn-vp-control" id="dxnVpDoc" placeholder="Ej. 71234567" type="text" />
+      </div>
+
+      <button class="dxn-vp-btn" id="dxnVpBtn" type="button">
+        Comprobar Disponibilidad
+      </button>
+
+      <button class="dxn-vp-limpiar" id="dxnVpLimpiar" type="button">
+        🔄 Nueva Consulta
+      </button>
+
+      <div class="dxn-vp-resultado" id="dxnVpResultado" role="alert"></div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    Consulta directa con DXN eWorld &bull; No almacena datos personales
+  </footer>
+
+  <script>
+    (function () {
+      const SPONSOR_CODE = "818279053";
+      const REGISTER_URL = `https://eworld.dxn2u.com/auth/register/distributor/?sponsor_code=${SPONSOR_CODE}`;
+      const API_URL = "https://eworld.dxn2u.com/s/apinewreg/beforesubmitcheck";
+
+      const paisSelect = document.getElementById("dxnVpPais");
+      const docInput = document.getElementById("dxnVpDoc");
+      const btnVerificar = document.getElementById("dxnVpBtn");
+      const btnLimpiar = document.getElementById("dxnVpLimpiar");
+      const cajaResultado = document.getElementById("dxnVpResultado");
+
+      function limpiarEstado(borrarCampos) {
+        paisSelect.classList.remove("is-invalid", "is-valid");
+        docInput.classList.remove("is-invalid", "is-valid");
+        cajaResultado.className = "dxn-vp-resultado";
+        cajaResultado.innerHTML = "";
+        btnLimpiar.classList.remove("visible");
+        if (borrarCampos) {
+          docInput.value = "";
+          docInput.focus();
+        }
+      }
+
+      function mostrarAlerta(tipo, titulo, contenidoHtml) {
+        cajaResultado.className = `dxn-vp-resultado ${tipo}`;
+        cajaResultado.innerHTML = `
+          <div class="dxn-vp-res-header">${titulo}</div>
+          <div>${contenidoHtml}</div>
+        `;
+        btnLimpiar.classList.add("visible");
+      }
+
+      async function verificarDocumentoDxn() {
+        const pais = paisSelect.value;
+        const documento = docInput.value.trim().toUpperCase();
+
+        limpiarEstado(false);
+
+        if (!pais) {
+          paisSelect.classList.add("is-invalid");
+          mostrarAlerta("warning", "⚠️ Selecciona un país", "Por favor, elige el país en la lista antes de verificar.");
+          paisSelect.focus();
+          return;
+        }
+
+        if (!documento) {
+          docInput.classList.add("is-invalid");
+          mostrarAlerta("warning", "⚠️ Ingresa el número de documento", "Por favor, escribe el número de identidad, CI o pasaporte.");
+          docInput.focus();
+          return;
+        }
+
+        btnVerificar.disabled = true;
+        btnVerificar.innerHTML = `<span class="dxn-vp-spinner"></span> Verificando en DXN eWorld...`;
+
+        try {
+          const formData = new FormData();
+          formData.append("icno", documento);
+          formData.append("country_id", pais);
+
+          const respuesta = await fetch(API_URL, {
+            method: "POST",
+            headers: { "accept": "application/json, text/plain, */*" },
+            body: formData,
+            mode: "cors",
+            credentials: "omit"
+          });
+
+          if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+
+          const dataJson = await respuesta.json();
+
+          if (dataJson && typeof dataJson.error_icno === "boolean") {
+            if (dataJson.error_icno === false) {
+              docInput.classList.add("is-valid");
+              mostrarAlerta(
+                "success",
+                "✅ Documento LIBRE y apto para registrarse",
+                `El documento <strong>${documento}</strong> no tiene registro previo en DXN.`
+              );
+            } else {
+              docInput.classList.add("is-invalid");
+              mostrarAlerta(
+                "error",
+                "⛔ Documento YA REGISTRADO en DXN",
+                `El documento <strong>${documento}</strong> ya se encuentra registrado en el sistema de DXN.`
+              );
+            }
+          } else {
+            throw new Error("Formato inesperado");
+          }
+        } catch (error) {
+          mostrarAlerta(
+            "warning",
+            "ℹ️ Verificación en el portal oficial",
+            `No se pudo completar la consulta automática. Puedes verificarlo directamente en DXN eWorld:
+             <a href="${REGISTER_URL}" target="_blank" rel="noopener noreferrer" class="dxn-vp-accion azul">
+               Ir al Portal Oficial DXN eWorld &rarr;
+             </a>`
+          );
+        } finally {
+          btnVerificar.disabled = false;
+          btnVerificar.innerHTML = "Comprobar Disponibilidad";
+        }
+      }
+
+      btnVerificar.addEventListener("click", verificarDocumentoDxn);
+      btnLimpiar.addEventListener("click", () => limpiarEstado(true));
+
+      docInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          verificarDocumentoDxn();
+        }
+      });
+
+      // Registro del Service Worker para PWA
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      // Capturar evento de instalación como App en Android/Chrome
+      let deferredPrompt;
+      const btnInstalar = document.getElementById("btnInstalarApp");
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btnInstalar.classList.add("visible");
+      });
+
+      btnInstalar.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          btnInstalar.classList.remove("visible");
+        }
+        deferredPrompt = null;
+      });
+    })();
+  </script>
+</body>
+</html>
